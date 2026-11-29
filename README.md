@@ -4,6 +4,12 @@ An interactive 3D human anatomy explorer with a dark, holographic "anatomy lab" 
 Take an adult male reference body apart into **2,234 individually selectable pieces**,
 switch **15 body systems** on and off, and search **3,400+ named structures**.
 
+![Body Atlas 3D](docs/preview.jpg)
+
+| Explode to inventory | Focus on a structure |
+| --- | --- |
+| ![Exploded inventory](docs/explode.jpg) | ![Heart in focus](docs/focus.jpg) |
+
 ## Features
 
 - **Orbit, zoom and inspect.** Hover any piece for its name, click it to open a detail
