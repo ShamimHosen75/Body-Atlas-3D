@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCountUp } from './useCountUp';
 import type { View } from '../engine/AtlasEngine';
-import { searchAtlas, sourceLink, type Atlas, type SearchEntry } from '../data/atlas';
+import { sourceLink } from '../data/atlas';
+import { ASSETS } from '../data/assets';
 import { PRESETS, SYSTEMS, SYSTEM_BY_ID, organNote, type Preset, type SystemId } from '../data/systems';
 import {
   ArrowIcon,
@@ -11,7 +13,7 @@ import {
   PauseIcon,
   ResetIcon,
   RotateIcon,
-  SearchIcon,
+
 } from './icons';
 
 export type Selection = {
@@ -25,52 +27,7 @@ export type Selection = {
 
 const fmt = new Intl.NumberFormat('en-US');
 
-/** Smoothly count toward a number. */
-function useCountUp(value: number, duration = 700) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
-  useEffect(() => {
-    const start = performance.now();
-    const origin = from.current;
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const next = Math.round(origin + (value - origin) * eased);
-      from.current = next;
-      setShown(next);
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, duration]);
-  return shown;
-}
-
 const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
-
-// ───────────────────────── Brand ─────────────────────────
-
-export function BrandBlock({ pieces, systems }: { pieces: number; systems: number }) {
-  return (
-    <div className="brand reveal" style={delay(0)}>
-      <div className="eyebrow">
-        <span className="pulse-dot" />
-        Interactive anatomy lab
-      </div>
-      <h1 className="brand-title">
-        Body Atlas <span className="badge-3d">3D</span>
-      </h1>
-      <div className="brand-meta">
-        <span>{fmt.format(pieces)} modeled pieces</span>
-        <span className="dot-sep" />
-        <span>{systems} systems</span>
-        <span className="dot-sep" />
-        <span>BodyParts3D</span>
-      </div>
-    </div>
-  );
-}
 
 // ───────────────────────── Systems ─────────────────────────
 
@@ -369,197 +326,6 @@ export function HoverTip({ x, y, name, system }: { x: number; y: number; name: s
   );
 }
 
-// ───────────────────────── Search ─────────────────────────
-
-type SearchProps = {
-  open: boolean;
-  index: SearchEntry[];
-  onClose: () => void;
-  onPick: (entry: SearchEntry) => void;
-};
-
-const SUGGESTIONS = ['Heart', 'Liver', 'Femur', 'Brain', 'Kidney', 'Diaphragm', 'Aorta', 'Skull'];
-
-export function SearchPalette({ open, index, onClose, onPick }: SearchProps) {
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const results = useMemo(() => searchAtlas(index, query), [index, query]);
-
-  useEffect(() => {
-    if (open) {
-      setActive(0);
-      requestAnimationFrame(() => inputRef.current?.select());
-    }
-  }, [open]);
-  useEffect(() => setActive(0), [query]);
-  useEffect(() => {
-    listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [active]);
-
-  if (!open) return null;
-
-  return (
-    <div className="overlay" onMouseDown={onClose}>
-      <div className="palette glass" role="dialog" aria-label="Find a structure" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="palette-input">
-          <SearchIcon size={18} />
-          <input
-            ref={inputRef}
-            value={query}
-            placeholder="Search 3,400+ structures, e.g. “left femur”"
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setActive((a) => Math.min(a + 1, results.length - 1));
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setActive((a) => Math.max(a - 1, 0));
-              } else if (e.key === 'Enter' && results[active]) {
-                onPick(results[active]);
-              } else if (e.key === 'Escape') {
-                onClose();
-              }
-            }}
-          />
-          <kbd>esc</kbd>
-        </div>
-
-        {!query && (
-          <div className="palette-empty">
-            <p>Try one of these</p>
-            <div className="suggestions">
-              {SUGGESTIONS.map((s, i) => (
-                <button key={s} className="suggestion" style={delay(i * 30)} onClick={() => setQuery(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {query && results.length === 0 && <div className="palette-none">No structures match “{query}”.</div>}
-
-        {results.length > 0 && (
-          <ul ref={listRef} className="palette-results" role="listbox">
-            {results.map((r, i) => (
-              <li key={r.key} role="option" aria-selected={i === active}>
-                <button
-                  data-active={i === active}
-                  className="result"
-                  style={{ ...delay(Math.min(i, 12) * 18), '--c': SYSTEM_BY_ID[r.system].swatch } as CSSProperties}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => onPick(r)}
-                >
-                  <span className="swatch" />
-                  <span className="result-name">{highlight(r.label, query)}</span>
-                  <span className="result-meta">
-                    {SYSTEM_BY_ID[r.system].name}
-                    {r.parts.length > 1 && <> · {r.parts.length} pieces</>}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="palette-foot">
-          <span>
-            <kbd>↑</kbd>
-            <kbd>↓</kbd> navigate
-          </span>
-          <span>
-            <kbd>↵</kbd> select &amp; fly to
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function highlight(label: string, query: string) {
-  const q = query.trim().split(/\s+/)[0];
-  if (!q) return label;
-  const at = label.toLowerCase().indexOf(q.toLowerCase());
-  if (at < 0) return label;
-  return (
-    <>
-      {label.slice(0, at)}
-      <mark>{label.slice(at, at + q.length)}</mark>
-      {label.slice(at + q.length)}
-    </>
-  );
-}
-
-// ───────────────────────── About ─────────────────────────
-
-export function AboutDialog({ open, onClose, atlas }: { open: boolean; onClose: () => void; atlas: Atlas | null }) {
-  if (!open) return null;
-  return (
-    <div className="overlay" onMouseDown={onClose}>
-      <div className="about glass" role="dialog" aria-label="About Body Atlas 3D" onMouseDown={(e) => e.stopPropagation()}>
-        <button className="details-close icon-btn" aria-label="Close" onClick={onClose}>
-          <CloseIcon size={16} />
-        </button>
-        <div className="eyebrow">
-          <span className="pulse-dot" /> Source &amp; scope
-        </div>
-        <h2 className="about-title">A body, piece by piece.</h2>
-        <p>
-          Body Atlas 3D takes an adult male reference anatomy apart into{' '}
-          <strong>{fmt.format(atlas?.parts.length ?? 2234)}</strong> individually selectable meshes across 15 systems, with{' '}
-          <strong>{fmt.format(atlas?.concepts.length ?? 3432)}</strong> searchable named concepts and{' '}
-          <strong>{fmt.format(atlas?.triangles ?? 2288268)}</strong> triangles rendered live in your browser.
-        </p>
-        <div className="about-grid">
-          <div>
-            <h3>Explore</h3>
-            <ul>
-              <li>Drag to orbit, scroll or pinch to zoom.</li>
-              <li>Click any piece to read about it.</li>
-              <li>Toggle systems or jump to a preset.</li>
-              <li>Explode the body into a full inventory.</li>
-              <li>Isolate a structure to study it alone.</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Shortcuts</h3>
-            <ul className="shortcuts">
-              <li><kbd>/</kbd> Search</li>
-              <li><kbd>1</kbd>–<kbd>4</kbd> Camera views</li>
-              <li><kbd>E</kbd> Explode / assemble</li>
-              <li><kbd>R</kbd> Auto-rotate</li>
-              <li><kbd>I</kbd> Isolate selection</li>
-              <li><kbd>Esc</kbd> Clear</li>
-            </ul>
-          </div>
-        </div>
-        <div className="about-credits">
-          <h3>Anatomy data</h3>
-          <p>
-            BodyParts3D 4.0, © The Database Center for Life Science, licensed{' '}
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Geometry was
-            simplified for the browser while keeping every source mesh.
-          </p>
-          <div className="about-links">
-            <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noreferrer">
-              Original geometry &amp; metadata <ArrowIcon size={12} />
-            </a>
-            <a href="https://doi.org/10.1093/nar/gkn613" target="_blank" rel="noreferrer">
-              Source publication <ArrowIcon size={12} />
-            </a>
-            <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noreferrer">
-              Dataset license <ArrowIcon size={12} />
-            </a>
-          </div>
-          <p className="about-disclaimer">An educational explorer, not a diagnostic or surgical tool.</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ───────────────────────── Loader ─────────────────────────
 
 export function Loader({ progress, ready, error }: { progress: number; ready: boolean; error: string | null }) {
@@ -605,6 +371,88 @@ export function Loader({ progress, ready, error }: { progress: number; ready: bo
           <p className="loader-sub">2.3 million triangles · streamed and decompressed in your browser</p>
         </>
       )}
+    </div>
+  );
+}
+
+// ───────────────────────── About ─────────────────────────
+
+export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) return null;
+  return (
+    <div className="overlay" onMouseDown={onClose}>
+      <div className="about glass" role="dialog" aria-label="About BodyAtlas 3D" onMouseDown={(e) => e.stopPropagation()}>
+        <button className="details-close icon-btn" aria-label="Close" onClick={onClose}>
+          <CloseIcon size={16} />
+        </button>
+        <div className="eyebrow">
+          <span className="pulse-dot" /> Universal Anatomy &amp; Biology Explorer
+        </div>
+        <h2 className="about-title">From human anatomy to the origins of life.</h2>
+        <p>
+          BodyAtlas 3D explores life across scales and species: the BodyParts3D human body piece by piece, licensed animal and
+          insect models, schematic cells and DNA, and fossil-based dinosaur fact sheets. Species without a licence-verified 3D model
+          are marked <em>Model pending</em> or <em>Coming soon</em>; a different model is never shown in their place.
+        </p>
+        <div className="about-grid">
+          <div>
+            <h3>Explore</h3>
+            <ul>
+              <li>Open the atlas explorer (<kbd>A</kbd>) to switch category and species.</li>
+              <li>Drag to orbit, scroll or pinch to zoom, right-drag to pan.</li>
+              <li>Click any structure to read about it, isolate or hide it.</li>
+              <li>Explode, section and measure where the model supports it.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Shortcuts</h3>
+            <ul className="shortcuts">
+              <li><kbd>/</kbd> Search everything</li>
+              <li><kbd>A</kbd> Atlas explorer</li>
+              <li><kbd>1</kbd>–<kbd>7</kbd> Camera views</li>
+              <li><kbd>E</kbd> Explode / assemble</li>
+              <li><kbd>R</kbd> Auto-rotate</li>
+              <li><kbd>I</kbd> Isolate · <kbd>H</kbd> Hide</li>
+              <li><kbd>Esc</kbd> Clear</li>
+            </ul>
+          </div>
+        </div>
+        <div className="about-credits">
+          <h3>Models and datasets</h3>
+          <ul className="asset-list">
+            {ASSETS.map((a) => (
+              <li key={a.id}>
+                <strong>{a.name}</strong> — {a.attribution}{' '}
+                <span className="asset-licence">{a.licences.map((l) => (l === 'original' ? 'Original work' : l)).join(' + ')}</span>
+                {a.sourceUrl.startsWith('http') && (
+                  <>
+                    {' '}
+                    <a href={a.sourceUrl} target="_blank" rel="noreferrer">
+                      Source <ArrowIcon size={11} />
+                    </a>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="about-links">
+            <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noreferrer">
+              BodyParts3D licence <ArrowIcon size={12} />
+            </a>
+            <a href="https://doi.org/10.1093/nar/gkn613" target="_blank" rel="noreferrer">
+              BodyParts3D publication <ArrowIcon size={12} />
+            </a>
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0 <ArrowIcon size={12} />
+            </a>
+          </div>
+          <p className="about-disclaimer">
+            For education only. BodyAtlas 3D is not a medical device and is not a substitute for clinical diagnosis or professional
+            medical advice. Dinosaur soft tissue, colour and full-body shape are reconstructions; fossil-supported facts and estimates are
+            labelled separately.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,120 @@
+import type { AtlasCategory, PlaneTerms } from '../core/types';
+
+const HUMAN_PLANES: PlaneTerms = { sagittal: 'Sagittal', frontal: 'Coronal', transverse: 'Transverse' };
+/** Quadrupeds, fish, birds, reptiles: the frontal plane is called dorsal; transverse runs head–tail. */
+const ANIMAL_PLANES: PlaneTerms = { sagittal: 'Sagittal', frontal: 'Dorsal', transverse: 'Transverse' };
+const PLANT_PLANES: PlaneTerms = { sagittal: 'Longitudinal', frontal: 'Tangential', transverse: 'Cross-section' };
+const MICRO_PLANES: PlaneTerms = { sagittal: 'Section X', frontal: 'Section Z', transverse: 'Section Y' };
+
+export const ATLASES: AtlasCategory[] = [
+  {
+    id: 'human',
+    name: 'Human Atlas',
+    shortName: 'Human',
+    description: 'Adult human anatomy from the BodyParts3D dataset, piece by piece.',
+    icon: 'human',
+    accent: '#2dd4bf',
+    environment: 'dark-holographic',
+    planeTerms: HUMAN_PLANES,
+    discipline: 'Human anatomy',
+  },
+  {
+    id: 'dinosaur',
+    name: 'Dinosaur Atlas',
+    shortName: 'Dinosaur',
+    description: 'Prehistoric explorer: fossil-based fact sheets, with skeletons as licensed scans arrive.',
+    icon: 'dinosaur',
+    accent: '#f59e0b',
+    environment: 'prehistoric',
+    planeTerms: ANIMAL_PLANES,
+    discipline: 'Dinosaur paleontology',
+  },
+  {
+    id: 'animal',
+    name: 'Animal Atlas',
+    shortName: 'Animal',
+    description: 'Veterinary and comparative anatomy of mammals.',
+    icon: 'paw',
+    accent: '#fb7185',
+    environment: 'scientific-lab',
+    planeTerms: ANIMAL_PLANES,
+    discipline: 'Veterinary anatomy',
+  },
+  {
+    id: 'marine',
+    name: 'Marine Atlas',
+    shortName: 'Marine',
+    description: 'Fish, marine mammals, cephalopods and other ocean life.',
+    icon: 'wave',
+    accent: '#38bdf8',
+    environment: 'underwater',
+    planeTerms: ANIMAL_PLANES,
+    discipline: 'Marine biology',
+  },
+  {
+    id: 'insect',
+    name: 'Insect Atlas',
+    shortName: 'Insect',
+    description: 'Arthropod anatomy at magnified scale.',
+    icon: 'insect',
+    accent: '#a3e635',
+    environment: 'scientific-lab',
+    planeTerms: ANIMAL_PLANES,
+    discipline: 'Entomology',
+  },
+  {
+    id: 'avian',
+    name: 'Avian Atlas',
+    shortName: 'Avian',
+    description: 'Bird skeletons, flight muscles, air sacs and feathers.',
+    icon: 'feather',
+    accent: '#facc15',
+    environment: 'neutral-studio',
+    planeTerms: ANIMAL_PLANES,
+    discipline: 'Ornithology',
+  },
+  {
+    id: 'herp',
+    name: 'Reptile & Amphibian Atlas',
+    shortName: 'Herps',
+    description: 'Reptiles and amphibians, kept as separate scientific groups.',
+    icon: 'scales',
+    accent: '#34d399',
+    environment: 'museum',
+    subcategories: [
+      { id: 'reptiles', name: 'Reptiles' },
+      { id: 'amphibians', name: 'Amphibians' },
+    ],
+    planeTerms: ANIMAL_PLANES,
+    discipline: 'Herpetology',
+  },
+  {
+    id: 'botanical',
+    name: 'Botanical Atlas',
+    shortName: 'Botanical',
+    description: 'Plant organs, tissues and cross-sections.',
+    icon: 'leaf',
+    accent: '#4ade80',
+    environment: 'clinical-white',
+    planeTerms: PLANT_PLANES,
+    discipline: 'Botany',
+  },
+  {
+    id: 'micro',
+    name: 'Micro Atlas',
+    shortName: 'Micro',
+    description: 'Cells, viruses and molecules, with scale indicators.',
+    icon: 'cell',
+    accent: '#818cf8',
+    environment: 'microscopic',
+    subcategories: [
+      { id: 'cells', name: 'Cells' },
+      { id: 'viruses', name: 'Viruses (non-cellular)' },
+      { id: 'molecules', name: 'Molecules' },
+    ],
+    planeTerms: MICRO_PLANES,
+    discipline: 'Cellular biology',
+  },
+];
+
+export const ATLAS_BY_ID = Object.fromEntries(ATLASES.map((a) => [a.id, a])) as Record<AtlasCategory['id'], AtlasCategory>;

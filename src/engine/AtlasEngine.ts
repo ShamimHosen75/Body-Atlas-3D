@@ -526,12 +526,34 @@ export class AtlasEngine {
     return { target, sph: new THREE.Spherical(distance, polar, azimuth) };
   }
 
+  /**
+   * Frames whatever is visible. Specimen presets that show a small region (brain, digestive
+   * tract…) get a close-up; presets that span most of the body keep the standard full view.
+   */
+  frameVisible() {
+    const parts = this.visibleParts();
+    if (!parts.length) return;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const i of parts) {
+      const b = this.atlas!.parts[i].bounds;
+      minY = Math.min(minY, b[0][1]);
+      maxY = Math.max(maxY, b[1][1]);
+    }
+    if (maxY - minY > BODY_HEIGHT * 0.7) this.flyTo(this.viewGoal(this.view), 1.1);
+    else this.fitParts(parts, false);
+  }
+
   private focusSelection(tight = false) {
-    if (!this.selection.length) return;
+    this.fitParts(this.selection, tight);
+  }
+
+  private fitParts(parts: number[], tight: boolean) {
+    if (!parts.length) return;
     const box = new THREE.Box3();
     const p = new THREE.Vector3();
     const explode = this.explodeTarget > 0.5;
-    for (const i of this.selection) {
+    for (const i of parts) {
       const part = this.atlas!.parts[i];
       const center = new THREE.Vector3(this.rest[i * 3], this.rest[i * 3 + 1], this.rest[i * 3 + 2]);
       const target = explode

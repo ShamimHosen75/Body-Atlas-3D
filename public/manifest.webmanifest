@@ -1,0 +1,11 @@
+{
+  "name": "BodyAtlas 3D — Universal Anatomy & Biology Explorer",
+  "short_name": "BodyAtlas 3D",
+  "description": "Educational 3D explorer for human anatomy and the wider living world.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090e19",
+  "theme_color": "#090e19",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

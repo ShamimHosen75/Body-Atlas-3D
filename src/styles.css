@@ -1,16 +1,19 @@
 /* ───────────────────────── Tokens ───────────────────────── */
 :root {
-  --bg: #05070d;
-  --bg-2: #0a0f1c;
-  --ink: #e9eef7;
-  --ink-2: #a3adc2;
-  --ink-3: #6b768d;
+  --bg: #090e19;
+  --bg-2: #0c1623;
+  --panel: #111827;
+  --border: #202b40;
+  --ink: #f1f5f9;
+  --ink-2: #94a3b8;
+  --ink-3: #67748b;
   --line: rgba(148, 178, 230, 0.1);
   --line-2: rgba(148, 178, 230, 0.18);
   --glass: rgba(12, 17, 30, 0.62);
   --glass-strong: rgba(13, 18, 32, 0.84);
-  --accent: #3ef0d0;
-  --accent-2: #8f7bff;
+  --accent: #2dd4bf;
+  --accent-2: #818cf8;
+  --cyan: #38bdf8;
   --accent-ink: #03231e;
   --danger: #ff6b7d;
   --radius: 18px;
@@ -919,4 +922,416 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* ═════════════════════════ Universal atlas ═════════════════════════ */
+
+.viewer { position: absolute; inset: 0; }
+
+/* Backdrop themes per environment. The canvas is transparent, so these sit behind the specimen. */
+.app[data-backdrop='lab'] .backdrop-aurora {
+  background:
+    radial-gradient(40% 35% at 50% 42%, rgba(56, 189, 248, 0.08), transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, #0d1a2b, var(--bg) 70%);
+}
+.app[data-backdrop='ocean'] .backdrop-aurora {
+  background:
+    radial-gradient(50% 40% at 50% 20%, rgba(56, 189, 248, 0.16), transparent 70%),
+    radial-gradient(120% 100% at 50% 30%, #0a2a40, #04121f 75%);
+}
+.app[data-backdrop='prehistoric'] .backdrop-aurora {
+  background:
+    radial-gradient(45% 35% at 50% 45%, rgba(245, 158, 11, 0.1), transparent 70%),
+    radial-gradient(120% 100% at 50% 40%, #1c1610, #0b0906 75%);
+}
+.app[data-backdrop='micro'] .backdrop-aurora {
+  background:
+    radial-gradient(45% 40% at 50% 45%, rgba(129, 140, 248, 0.14), transparent 70%),
+    radial-gradient(120% 100% at 50% 40%, #121433, #070818 75%);
+}
+.app[data-backdrop='museum'] .backdrop-aurora { background: radial-gradient(80% 70% at 50% 35%, #1b1d24, #08090c 75%); }
+.app[data-backdrop='clinical'] .backdrop-aurora { background: radial-gradient(90% 80% at 50% 40%, #e9eef5, #bcc6d4 80%); animation: none; }
+.app[data-backdrop='clinical'] .backdrop-vignette { background: none; }
+.app[data-backdrop='studio'] .backdrop-aurora { background: radial-gradient(90% 80% at 50% 40%, #1a2030, #0c0f17 80%); animation: none; }
+.app:is([data-backdrop='ocean'], [data-backdrop='prehistoric'], [data-backdrop='museum'], [data-backdrop='clinical'], [data-backdrop='studio']) .backdrop-grid { display: none; }
+
+/* ───────── Top bar ───────── */
+.topbar { gap: 16px; }
+.brand-meta-item { display: inline-flex; align-items: center; gap: 10px; }
+.topbar-center { position: absolute; left: 50%; top: 26px; translate: -50% 0; }
+.atlas-switcher {
+  height: 48px;
+  border-radius: 16px;
+  padding: 0 14px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 230px;
+  text-align: left;
+  border-color: color-mix(in srgb, var(--c) 30%, var(--line));
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.atlas-switcher:hover { box-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--c) 12%, transparent); }
+.atlas-switcher-icon, .atlas-card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.atlas-card-icon.is-large { width: 48px; height: 48px; border-radius: 14px; }
+.atlas-switcher-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.atlas-switcher-atlas { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c); }
+.atlas-switcher-specimen { font-family: var(--font-display); font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.atlas-switcher-grid { color: var(--ink-3); font-size: 12px; }
+
+/* ───────── Badges ───────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.badge-available, .badge-ok, .badge-established { color: #5eead4; border-color: rgba(45, 212, 191, 0.35); background: rgba(45, 212, 191, 0.08); }
+.badge-model-pending, .badge-estimate, .badge-warn { color: #fcd34d; border-color: rgba(252, 211, 77, 0.35); background: rgba(252, 211, 77, 0.07); }
+.badge-coming-soon { color: var(--ink-3); }
+.badge-reconstruction { color: #c4b5fd; border-color: rgba(196, 181, 253, 0.35); background: rgba(196, 181, 253, 0.07); }
+
+/* ───────── Atlas explorer ───────── */
+.overlay-explorer { place-items: stretch center; padding: 92px 24px 24px; }
+.explorer {
+  position: relative;
+  width: min(1180px, 100%);
+  max-height: calc(100svh - 116px);
+  border-radius: 24px;
+  display: grid;
+  grid-template-columns: 290px 1fr auto;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.96), rgba(9, 14, 25, 0.97));
+  animation: pop 0.45s var(--ease-spring) both;
+}
+.explorer-atlases { padding: 22px 14px 18px; border-right: 1px solid var(--line); overflow-y: auto; }
+.explorer-atlases .eyebrow { padding: 0 8px 14px; }
+.explorer-atlases ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.explorer-atlases li { animation: rise-item 0.4s var(--ease-out) both; animation-delay: var(--d); }
+.atlas-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  text-align: left;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.atlas-card:hover { background: rgba(255, 255, 255, 0.04); }
+.atlas-card.is-active { background: color-mix(in srgb, var(--c) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent); }
+.atlas-card-text { display: flex; flex-direction: column; min-width: 0; }
+.atlas-card-name { font-weight: 600; font-size: 13.5px; }
+.atlas-card-meta { font-size: 11px; color: var(--ink-3); }
+.explorer-main { padding: 24px 26px; overflow-y: auto; min-width: 0; }
+.explorer-head { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; padding-right: 40px; }
+.explorer-head h2 { margin: 0 0 3px; font-family: var(--font-display); font-size: 22px; letter-spacing: -0.02em; }
+.explorer-head p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.explorer-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-3);
+  margin-bottom: 16px;
+}
+.explorer-search input { flex: 1; background: none; border: 0; outline: none; color: var(--ink); font: inherit; }
+.explorer-group { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); margin: 18px 0 10px; font-weight: 500; }
+.explorer-empty { color: var(--ink-3); font-size: 13px; }
+.specimen-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.specimen-grid li { animation: rise 0.45s var(--ease-out) both; animation-delay: var(--d); }
+.specimen-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px 8px 11px;
+  border-radius: 16px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  transition: border-color 0.2s, background-color 0.2s, transform 0.2s var(--ease-out);
+}
+.specimen-card:hover { border-color: color-mix(in srgb, var(--c) 40%, var(--line)); background: rgba(255, 255, 255, 0.04); transform: translateY(-2px); }
+.specimen-card.is-current { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 15%, transparent); }
+.specimen-card .badge { margin-top: auto; }
+.specimen-card-name { font-weight: 600; font-size: 13px; line-height: 1.25; margin-top: 4px; }
+.specimen-card-sci { font-size: 11px; font-style: italic; color: var(--ink-3); line-height: 1.3; }
+.specimen-thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 11px;
+  object-fit: cover;
+  background: radial-gradient(80% 80% at 50% 40%, color-mix(in srgb, var(--c) 14%, #0c1623), #070b14);
+}
+.specimen-thumb.is-glyph {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--c) 50%, var(--ink-3));
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.015) 0 8px, transparent 8px 16px), #0a1120;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.specimen-card.is-coming-soon .specimen-card-name { color: var(--ink-2); }
+.explorer-preview {
+  width: 340px;
+  border-left: 1px solid var(--line);
+  padding: 24px 22px;
+  overflow-y: auto;
+  animation: panel-in 0.5s var(--ease-out) both;
+}
+.explorer-preview .secondary-btn { margin-top: 14px; width: 100%; justify-content: center; }
+
+/* ───────── Buttons & small controls ───────── */
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.secondary-btn:hover { border-color: color-mix(in srgb, var(--c, var(--accent)) 50%, var(--line-2)); background: rgba(255, 255, 255, 0.07); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chip-btn { cursor: pointer; font-family: var(--font); font-size: 11.5px; transition: color 0.2s, border-color 0.2s; }
+.chip-btn:hover { color: var(--ink); border-color: var(--line-2); }
+.action-row { display: flex; gap: 8px; margin-top: 16px; }
+.action-row .primary-btn { flex: 1; width: auto; }
+
+/* ───────── Systems panel additions ───────── */
+.systems-note { margin: 8px 6px 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }
+.system-expand { width: 18px; height: 18px; display: grid; place-items: center; color: var(--ink-3); border-radius: 5px; transition: transform 0.25s var(--ease-out), color 0.2s; }
+.system-expand[aria-expanded='true'] { transform: rotate(90deg); color: var(--ink); }
+.system-detail { padding: 4px 6px 10px 34px; display: grid; gap: 8px; animation: fade 0.25s ease both; }
+.opacity-row { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--ink-3); }
+.opacity-row input { flex: 1; accent-color: var(--c); }
+.structure-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.structure-item { width: 100%; text-align: left; font-size: 12px; color: var(--ink-2); padding: 4px 8px; border-radius: 7px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.structure-item:hover { background: rgba(255, 255, 255, 0.04); color: var(--ink); }
+.structure-item.is-active { color: var(--ink); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.structure-item.is-hidden { color: var(--ink-3); text-decoration: line-through; }
+.systems-foot-actions { display: flex; gap: 10px; }
+
+/* ───────── Universal rail ───────── */
+.rail-universal .rail-btn { width: 36px; height: 32px; font-size: 11px; }
+.rail-universal .rail-btn.is-active { color: var(--accent-ink); background: var(--accent); box-shadow: 0 0 16px rgba(45, 212, 191, 0.4); }
+.specimen-viewer .rail { right: 400px; }
+
+/* ───────── Tool dock ───────── */
+.tooldock {
+  width: min(520px, calc(100vw - 32px));
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 16px 14px;
+}
+.tooldock-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); align-self: flex-start; }
+.tooldock-tabs button, .segmented-small button {
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  color: var(--ink-3);
+  transition: color 0.2s, background-color 0.2s;
+}
+.tooldock-tabs button:hover, .segmented-small button:hover { color: var(--ink); }
+.tooldock-tabs button.is-active, .segmented-small button.is-active { color: var(--ink); background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px var(--line-2); }
+.segmented-small { display: flex; flex-wrap: wrap; gap: 4px; }
+.segmented-small button { border: 1px solid var(--line); }
+.tool-pane { display: grid; gap: 10px; animation: fade 0.25s ease both; }
+.tool-pane .dock-head { margin: 0; }
+.tool-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  color: var(--ink-2);
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.03);
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+.tool-btn:hover:not(:disabled) { color: var(--ink); border-color: rgba(45, 212, 191, 0.45); }
+.tool-btn.is-active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.tool-btn:disabled, .range:disabled { opacity: 0.4; cursor: not-allowed; }
+.tool-select { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); }
+.tool-select select {
+  height: 32px;
+  border-radius: 9px;
+  padding: 0 8px;
+  background: #0f1726;
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  font: inherit;
+}
+.tool-select-wide select { flex: 1; }
+.tool-note { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }
+.measure-readout { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.range { width: 100%; accent-color: var(--accent); height: 22px; }
+
+/* ───────── Inspector ───────── */
+.inspector { overflow-x: hidden; }
+.details-sci { margin: -4px 0 8px; font-style: italic; color: var(--ink-2); font-size: 13.5px; }
+.details-h3 { margin: 16px 0 6px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; }
+.taxonomy { margin: 0 0 12px; font-size: 11.5px; color: var(--ink-3); line-height: 1.5; }
+.fact-list { margin: 14px 0 6px; display: grid; gap: 10px; }
+.fact-list div { padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+.fact-list dt { font-size: 11px; color: var(--ink-3); display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+.fact-list dd { margin: 0; font-size: 13px; line-height: 1.45; }
+.fact-refs { color: var(--ink-3); font-size: 10px; margin-left: 3px; }
+.limit-list { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 12px; line-height: 1.5; display: grid; gap: 4px; }
+.ref-list { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 11.5px; line-height: 1.45; color: var(--ink-2); }
+.ref-list.is-numbered { list-style: decimal; padding-left: 20px; }
+.ref-list a, .credit a { color: var(--accent); }
+.credit { font-size: 11.5px; line-height: 1.5; color: var(--ink-2); margin: 0 0 6px; }
+.inspector-tab {
+  position: absolute;
+  right: 16px;
+  top: 92px;
+  z-index: 6;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.specimen-viewer .details, .unavailable-viewer .details { top: 96px; }
+
+/* ───────── Loading & unavailable states ───────── */
+.specimen-loader {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  z-index: 8;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 22px 26px;
+  border-radius: 18px;
+  background: rgba(9, 14, 25, 0.72);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  min-width: 260px;
+  text-align: center;
+  animation: fade 0.3s ease both;
+}
+.specimen-loader.has-error { border-color: rgba(255, 107, 125, 0.35); }
+.specimen-loader .primary-btn { width: auto; margin-top: 6px; }
+.specimen-loader-title { margin: 0; font-family: var(--font-display); font-weight: 600; }
+.specimen-loader-sub { margin: 0; font-size: 12px; color: var(--ink-3); max-width: 320px; }
+.specimen-loader-bar { width: 200px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.specimen-loader-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.3s var(--ease-out); }
+.specimen-loader-bar span.is-indeterminate { width: 40% !important; animation: indeterminate 1.1s ease-in-out infinite; }
+@keyframes indeterminate { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.unavailable-stage {
+  position: absolute;
+  left: 0;
+  right: 400px;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+}
+.unavailable-ring {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--c);
+  border: 1px dashed color-mix(in srgb, var(--c) 45%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 12%, transparent), transparent);
+  margin-bottom: 8px;
+}
+.unavailable-title { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+.unavailable-sub { margin: 0 0 8px; max-width: 420px; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+.stage-label.is-raised { bottom: 196px; }
+
+/* ───────── Search results ───────── */
+.result-icon { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
+.result-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.result-main .result-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-type { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+
+/* ───────── About additions ───────── */
+.asset-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 8px; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+.asset-licence { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent); }
+
+@media (max-width: 1100px) {
+  .topbar-center { top: 96px; }
+  .specimen-viewer .rail { right: 28px; }
+  .unavailable-stage { right: 0; bottom: 45%; }
+  .unavailable-viewer .details { top: auto; bottom: 16px; max-height: 42svh; left: 16px; right: 16px; width: auto; }
+  .explorer { grid-template-columns: 240px 1fr; }
+  .explorer-preview { position: absolute; inset: 0 0 0 auto; width: min(360px, 100%); background: rgba(9, 14, 25, 0.98); }
+}
+
+@media (max-width: 760px) {
+  .topbar-center { top: auto; bottom: auto; left: 16px; right: 16px; translate: none; position: absolute; top: 102px; }
+  .atlas-switcher { width: 100%; height: 44px; }
+  .specimen-viewer .systems, .human-viewer .systems { top: 160px; }
+  .rail-universal { top: 160px; max-height: calc(100svh - 360px); overflow-y: auto; }
+  .tooldock { padding: 8px 10px 10px; }
+  .tooldock-tabs { overflow-x: auto; max-width: 100%; }
+  .specimen-viewer .details, .unavailable-viewer .details { top: auto; bottom: 240px; max-height: 34svh; }
+  .inspector-tab { top: auto; bottom: 236px; right: 12px; }
+  .stage-label.is-raised { display: none; }
+  .overlay-explorer { padding: 0; place-items: end stretch; }
+  .explorer {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    max-height: 88svh;
+    border-radius: 22px 22px 0 0;
+    animation: sheet-in 0.4s var(--ease-out) both;
+  }
+  @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
+  .explorer-atlases { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 12px 10px; }
+  .explorer-atlases ul { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; padding-bottom: 6px; }
+  .atlas-card-meta { display: none; }
+  .explorer-main { padding: 16px; }
+  .specimen-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .human-viewer .rail { top: 160px; }
 }
