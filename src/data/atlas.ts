@@ -37,6 +37,38 @@ export async function fetchAtlas(signal?: AbortSignal): Promise<Atlas> {
   return response.json();
 }
 
+let atlasPromise: Promise<Atlas> | null = null;
+
+/** Shared, memoised load of the human index (used by the viewer and by global search). */
+export function loadAtlasOnce(): Promise<Atlas> {
+  atlasPromise ??= fetchAtlas().catch((error) => {
+    atlasPromise = null;
+    throw error;
+  });
+  return atlasPromise;
+}
+
+let indexPromise: Promise<SearchEntry[]> | null = null;
+export function loadSearchIndexOnce(): Promise<SearchEntry[]> {
+  indexPromise ??= loadAtlasOnce()
+    .then(buildSearchIndex)
+    .catch((error) => {
+      indexPromise = null;
+      throw error;
+    });
+  return indexPromise;
+}
+
+/** Part indices belonging to the named concepts (case-insensitive exact names). */
+export function partsForConcepts(atlas: Atlas, names: string[]): { parts: number[]; conceptId: string | null } {
+  const wanted = new Set(names.map((n) => n.toLowerCase()));
+  const concepts = atlas.concepts.filter((c) => wanted.has(c.name.toLowerCase()));
+  const ids = new Set(concepts.flatMap((c) => c.elements));
+  const parts: number[] = [];
+  atlas.parts.forEach((p, i) => ids.has(p.id) && parts.push(i));
+  return { parts, conceptId: concepts[0]?.id ?? null };
+}
+
 /**
  * Download one geometry chunk. Static hosts differ: some serve `.gz` files with
  * `Content-Encoding: gzip` (the browser already inflated it), others as raw gzip

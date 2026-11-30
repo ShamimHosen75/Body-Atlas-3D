@@ -1,42 +1,58 @@
-# Body Atlas 3D
+# BodyAtlas 3D
 
-An interactive 3D human anatomy explorer with a dark, holographic "anatomy lab" look.
-Take an adult male reference body apart into **2,234 individually selectable pieces**,
-switch **15 body systems** on and off, and search **3,400+ named structures**.
+**Universal Anatomy & Biology Explorer.** An interactive 3D explorer for human anatomy and the
+wider living world, organised into nine atlases: Human, Dinosaur, Animal, Marine, Insect, Avian,
+Reptile & Amphibian, Botanical and Micro.
 
-![Body Atlas 3D](docs/preview.jpg)
+Every 3D model shipped here is licence-verified, and every fact carries a source. Species
+without a verified model are listed honestly as **Model pending** or **Coming soon** with a fact
+sheet instead of a stand-in model.
 
-| Explode to inventory | Focus on a structure |
-| --- | --- |
-| ![Exploded inventory](docs/explode.jpg) | ![Heart in focus](docs/focus.jpg) |
+![BodyAtlas 3D](docs/preview.jpg)
+
+## What is in it today
+
+| Atlas | Interactive 3D | Listed without a model |
+| --- | --- | --- |
+| Human | Adult male body, 2,234 selectable pieces (BodyParts3D), plus 9 presets: skeleton, skull, brain, heart, lungs, eye, digestive, nervous, internal organs | Adult female |
+| Dinosaur | None yet: no licence-verifiable fossil scan was reachable from the build environment | 12 species with sourced fact sheets (`model-pending`) |
+| Animal | Red fox (external form, 3 gait clips) | 15 species |
+| Marine | Barramundi (external form) | 10 species |
+| Insect | Mosquito (3D scan) in an artist-made amber block | 7 species |
+| Avian, Reptile & Amphibian, Botanical | None yet | 7, 8 and 7 species |
+| Micro | Animal cell, plant cell (schematic), B-DNA double helix (to scale, nm) | 7 entries |
+
+Counts in the app are computed from the registries, never hard-coded.
 
 ## Features
 
-- **Orbit, zoom and inspect.** Hover any piece for its name, click it to open a detail
-  panel with a plain-language description, its FMA reference and a link to the source ontology.
-- **Systems panel.** Toggle skeleton, muscles, heart, arteries, veins, nerves, organs and more,
-  or jump to the *All*, *Skeleton* and *Organs* presets. Pieces pop in and out with a staggered animation.
-- **Explode anatomy.** A slider pulls the body apart in a wave that starts at the chest,
-  arcs every piece toward you and settles it into a colour-banded inventory wall. At full
-  explode the camera switches to panning.
-- **Isolate.** Show a selected structure on its own and fly the camera to it. Outside
-  isolation, everything that is not selected fades into a dim ghost so the selection glows.
-- **Search.** Command-palette search (`/` or `Ctrl/⌘ K`) across mesh and concept names and
-  IDs, with keyboard navigation; picking a result flies the camera to it.
-- **Camera views.** Three-quarter, front, side and back, auto-rotate and reset.
-- **Intro.** A loading ring tracks the 33 MB geometry stream, then the body is scanned in
-  from the feet up while the camera glides into place.
-- **Responsive.** Collapsible systems panel and bottom-sheet details on phones.
+- **Atlas explorer** (`A`): nine categories with live counts, search, specimen cards with
+  availability badges and previews of unavailable species.
+- **Universal search** (`/` or `Ctrl/⌘ K`): atlases, specimens, systems and structures across all
+  atlases, including the 3,400+ named human structures. Picking a result opens the specimen and
+  focuses the structure.
+- **Human engine** (unchanged behaviour): 15 systems, explode-to-inventory, isolate, GPU picking,
+  detail panel with FMA references.
+- **Universal specimen engine** for GLB and procedural models: 7 camera views, auto-rotate,
+  fullscreen, picking, hide/isolate/restore, per-system opacity, x-ray and wireframe modes,
+  bounding box, explode (only for models with several structures), clipping planes named for the
+  atlas (coronal for humans, dorsal for animals, cross-section for plants), two-point measurement
+  labelled *calibrated* or *uncalibrated*, and animation clips when the model has them.
+- **Science panel**: taxonomy, facts with certainty labels (*Established*, *Estimate*,
+  *Reconstruction*), numbered sources, known limitations and model credits.
+- **Shareable links**: `#specimen=<id>` opens any specimen directly.
 
 ### Keyboard shortcuts
 
 | Key | Action |
 | --- | --- |
 | `/`, `Ctrl/⌘ K` | Search |
-| `1`–`4` | Three-quarter, front, side, back view |
+| `A` | Atlas explorer |
+| `1`–`7` | Camera views (specimen engine); `1`–`4` in the human engine |
 | `E` | Explode / reassemble |
 | `R` | Auto-rotate |
 | `I` | Isolate the selection |
+| `H` | Hide the selection (specimen engine) |
 | `Esc` | Close, leave isolation, clear selection |
 
 ## Run locally
@@ -45,43 +61,38 @@ Requires Node.js 20 or newer.
 
 ```sh
 npm ci
-npm run dev      # http://localhost:5173
-npm run build    # type-checks and writes the static site to dist/
-npm run preview  # serves dist/ on http://localhost:4173
+npm run dev        # http://localhost:5173
+npm test           # unit tests (Vitest)
+npm run build      # type-checks and writes the static site to dist/
+npm run preview    # serves dist/ on http://localhost:4173
+npm run test:e2e   # Playwright smoke tests against the preview build
 ```
 
-The build is fully static, so it can be deployed to Vercel (see `vercel.json`), Netlify,
-GitHub Pages or any static host. Asset paths are relative, so it also works from a sub-path.
+The build is fully static. See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md).
 
-## How it works
+## Documentation
 
-- **Stack:** React 18, TypeScript, Vite and three.js, with hand-written CSS (no UI kit).
-- **Rendering:** geometry chunks are streamed as gzip and inflated in the browser with
-  `DecompressionStream`. Each chunk becomes one merged mesh, so the whole body is ~15 draw
-  calls. Every vertex carries its piece index; per-piece offset, visibility, selection and
-  colour live in small float textures that a custom shader reads. That lets thousands of
-  pieces animate independently without thousands of draw calls.
-- **Picking:** a second pass renders piece IDs into a 1×1 render target under the cursor,
-  which is exact even for tiny or overlapping pieces.
-- **Look:** a custom shader adds wrap lighting, a fresnel rim in the accent colours, a
-  pulsing selection glow and a ghosted focus mode. A shader-drawn holographic floor and
-  drifting dust particles sit behind the body.
-
-Source layout:
-
-```
-src/
-  data/      atlas loading, search index, system definitions and descriptions
-  engine/    three.js scene (AtlasEngine), shaders, inventory layout packing
-  ui/        React app, panels, search palette, dialogs, icons
-  styles.css design tokens, glass panels and all UI animation
-```
+| Document | Contents |
+| --- | --- |
+| [PROJECT_ARCHITECTURE](docs/PROJECT_ARCHITECTURE.md) | Layers, data flow, source layout |
+| [ATLAS_ENGINE](docs/ATLAS_ENGINE.md) | How both 3D engines work and what each feature depends on |
+| [MODEL_INTEGRATION_GUIDE](docs/MODEL_INTEGRATION_GUIDE.md) | Developer guide: add an atlas, species, system, model or metadata |
+| [ASSET_LICENSES](docs/ASSET_LICENSES.md) | Every shipped asset, its licence and modifications |
+| [SCIENTIFIC_REFERENCES](docs/SCIENTIFIC_REFERENCES.md) | Sources behind the facts and how certainty is labelled |
+| [IMPLEMENTATION_PLAN](docs/IMPLEMENTATION_PLAN.md) | Audit, decisions, phase status, next steps |
+| [QA_REPORT](docs/QA_REPORT.md) | What was tested, how, and known issues |
+| [DEPLOYMENT_GUIDE](docs/DEPLOYMENT_GUIDE.md) | Build, hosting, caching, environment notes |
 
 ## Credits
 
-Anatomy data: **BodyParts3D 4.0**, © The Database Center for Life Science, licensed
-**CC BY 4.0**. The browser-ready geometry package comes from the MIT-licensed
-[Human Atlas](https://github.com/ashemag/human-atlas) project, which also inspired the
-feature set. Full details are in [public/ATTRIBUTION.md](public/ATTRIBUTION.md).
+Human anatomy: **BodyParts3D 4.0**, © The Database Center for Life Science, **CC BY 4.0**,
+packaged for the browser by the MIT-licensed [Human Atlas](https://github.com/ashemag/human-atlas)
+project. Animal, fish and insect models come from the
+[Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) (CC0 and CC BY 4.0).
+Full credits: [public/ATTRIBUTION.md](public/ATTRIBUTION.md) and
+[docs/ASSET_LICENSES.md](docs/ASSET_LICENSES.md).
 
-This is an educational explorer, not a diagnostic or surgical tool.
+## Disclaimer
+
+BodyAtlas 3D is an educational explorer. It is not a medical, veterinary, diagnostic or surgical
+tool. Models are simplified; schematic and reconstructed content is labelled as such.
