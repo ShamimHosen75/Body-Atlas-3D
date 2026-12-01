@@ -3,6 +3,8 @@ import { AtlasEngine, type View } from '../engine/AtlasEngine';
 import { loadAtlasOnce, partsForConcepts, titleCase, type Atlas, type SearchEntry } from '../data/atlas';
 import type { SystemId } from '../data/systems';
 import type { Specimen } from '../core/types';
+import { buildHumanTour, type TourChapter } from '../core/lessons/moduleTour';
+import { ModuleLesson } from './ModuleLesson';
 import { DetailsPanel, ExplodeDock, HintBar, HoverTip, Loader, SystemsPanel, ViewRail, type Selection } from './components';
 
 type Props = {
@@ -12,6 +14,11 @@ type Props = {
   onPendingDone: () => void;
   onStats: (stats: { pieces: number; systems: number }) => void;
   overlayOpen: boolean;
+  /** Show this module's guided visual lesson over the model. */
+  lesson?: boolean;
+  onLessonClose?: () => void;
+  /** Opens the featured calf-raise lesson. */
+  onOpenFeatured?: () => void;
 };
 
 /**
@@ -19,7 +26,7 @@ type Props = {
  * Behaviour is unchanged; the only additions are specimen presets (skeleton, heart, brain…)
  * that switch systems and isolate concepts on the already-loaded dataset.
  */
-export function HumanViewer({ specimen, pending, onPendingDone, onStats, overlayOpen }: Props) {
+export function HumanViewer({ specimen, pending, onPendingDone, onStats, overlayOpen, lesson = false, onLessonClose, onOpenFeatured }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<AtlasEngine | null>(null);
   const [atlas, setAtlas] = useState<Atlas | null>(null);
@@ -147,6 +154,81 @@ export function HumanViewer({ specimen, pending, onPendingDone, onStats, overlay
   useEffect(() => engineRef.current?.setExplode(explode / 100), [explode]);
   useEffect(() => engineRef.current?.setAutoRotate(autoRotate), [autoRotate, explode]);
 
+  // ── Visual lesson: chapters drive the same React state the panels use. ──
+  const tour = useMemo(() => (atlas ? buildHumanTour(specimen, atlas) : null), [atlas, specimen]);
+  const [chapter, setChapter] = useState(0);
+  const [motion, setMotion] = useState(0);
+  const [playing, setPlaying] = useState(false);
+
+  /** Puts the module back the way its preset opens it. */
+  const restorePreset = useCallback(() => {
+    const a = atlasRef.current;
+    if (!a) return;
+    const preset = specimen.humanPreset;
+    setSystems(new Set((preset?.systems ?? []) as SystemId[]));
+    if (preset?.isolateConcepts?.length) {
+      const { parts, conceptId } = partsForConcepts(a, preset.isolateConcepts);
+      selectParts(parts, specimen.commonName, conceptId ?? undefined, true);
+      setIsolate(parts.length > 0);
+    } else {
+      setSelection(null);
+      setIsolate(false);
+      frameAfterSystems.current = true;
+    }
+  }, [specimen, selectParts]);
+
+  const applyChapter = useCallback(
+    (ch: TourChapter) => {
+      const a = atlasRef.current;
+      if (!a) return;
+      if (ch.show.kind === 'all') restorePreset();
+      else if (ch.show.kind === 'systems') {
+        setSelection(null);
+        setIsolate(false);
+        setSystems(new Set(ch.show.ids as SystemId[]));
+        frameAfterSystems.current = true;
+      } else {
+        const i = Number(ch.show.target.replace('part:', ''));
+        const part = a.parts[i];
+        setSystems((s) => (s.has(part.system) ? s : new Set([...s, part.system])));
+        selectParts([i], titleCase(part.name), part.conceptId, true);
+        setIsolate(true);
+      }
+    },
+    [restorePreset, selectParts],
+  );
+  useEffect(() => {
+    setChapter(0);
+    setMotion(0);
+    setPlaying(false);
+  }, [specimen, lesson]);
+  useEffect(() => {
+    if (!lesson || !ready || !tour) return;
+    applyChapter(tour.chapters[Math.min(chapter, tour.chapters.length - 1)]);
+  }, [lesson, ready, chapter, tour, applyChapter]);
+  useEffect(() => {
+    if (lesson && ready) setExplode(motion);
+  }, [lesson, ready, motion]);
+  const wasLesson = useRef(false);
+  useEffect(() => {
+    if (wasLesson.current && !lesson) {
+      setExplode(0);
+      restorePreset();
+    }
+    wasLesson.current = lesson;
+  }, [lesson, restorePreset]);
+  const screenPos = useCallback((target: string) => {
+    const i = Number(target.replace('part:', ''));
+    return Number.isFinite(i) ? (engineRef.current?.partScreenPosition(i) ?? null) : null;
+  }, []);
+  const goToChapter = useCallback(
+    (i: number) => {
+      setChapter(i);
+      if (tour && i === tour.chapters.length - 1) setPlaying(true);
+    },
+    [tour],
+  );
+
   const counts = useMemo(() => {
     const map = new Map<SystemId, number>();
     atlas?.parts.forEach((p) => map.set(p.system, (map.get(p.system) ?? 0) + 1));
@@ -199,7 +281,7 @@ export function HumanViewer({ specimen, pending, onPendingDone, onStats, overlay
   const hoverPart = hover && atlas ? atlas.parts[hover.part] : null;
 
   return (
-    <div className={`viewer human-viewer ${ready ? 'is-ready' : ''} ${selection ? 'has-selection' : ''} ${explode >= 50 ? 'is-exploded' : ''}`}>
+    <div className={`viewer human-viewer ${ready ? 'is-ready' : ''} ${selection ? 'has-selection' : ''} ${explode >= 50 ? 'is-exploded' : ''} ${lesson ? 'is-touring' : ''}`}>
       <div ref={stageRef} className="stage" />
 
       <div className={`stage-label ${explode > 4 ? 'is-lifted' : ''}`} aria-live="polite">
@@ -242,6 +324,27 @@ export function HumanViewer({ specimen, pending, onPendingDone, onStats, overlay
 
       {hoverPart && !overlayOpen && (
         <HoverTip x={hover!.x} y={hover!.y} name={titleCase(hoverPart.name)} system={hoverPart.system} />
+      )}
+
+      {lesson && ready && tour && (
+        <ModuleLesson
+          tour={tour}
+          chapter={Math.min(chapter, tour.chapters.length - 1)}
+          onChapter={goToChapter}
+          motion={motion}
+          onMotion={setMotion}
+          playing={playing}
+          onPlaying={setPlaying}
+          screenPos={screenPos}
+          onClose={() => onLessonClose?.()}
+          extra={
+            onOpenFeatured && (
+              <button className="lesson-featured glass" onClick={onOpenFeatured} title="Featured lesson: Calf raise, cut open">
+                Calf raise lesson
+              </button>
+            )
+          }
+        />
       )}
 
       <Loader progress={progress} ready={ready} error={error} />

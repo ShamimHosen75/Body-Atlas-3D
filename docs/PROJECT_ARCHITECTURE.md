@@ -65,12 +65,15 @@ src/
     environments.ts     lighting and backdrop presets
     modelLoader/        fetchModel (progress, abort, HTML-fallback detection), ByteLruCache
     procedural/         DNA and cell generators
+    lessons/moduleTour.ts builds a guided tour (3D modules) or a fact lesson (no model) from registry data
+    lessons/calfRaise.ts sagittal calf-raise model: kinematics, shapes, lever, tissue sampling
     specimenEngine/     SpecimenEngine (three.js)
   data/
     atlases.ts          the nine atlas categories
     species/*.ts        specimens per atlas (+ helpers: placeholder, fact, uncalibrated)
     assets.ts           licence manifest for every shipped model
     references.ts       bibliography
+    lessons.ts          visual lessons: chapters, inspector copy, facts with certainty
     atlas.ts, systems.ts human dataset loader, search entries, system definitions
   engine/               the original human AtlasEngine, shaders and inventory layout
   ui/                   React components

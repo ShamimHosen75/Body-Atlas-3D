@@ -5,7 +5,7 @@ import { buildGlobalIndex, humanDocs, searchGlobal, type GlobalResult, type Sear
 import { SPECIMENS } from '../core/registry';
 import { loadSearchIndexOnce } from '../data/atlas';
 import { AtlasIcon } from './atlasIcon';
-import { CloseIcon, SearchIcon } from './icons';
+import { CloseIcon, PlayIcon, SearchIcon } from './icons';
 import { StatusBadge } from './scienceBits';
 import { SpecimenInfo } from './specimenPanels';
 
@@ -39,9 +39,11 @@ type ExplorerProps = {
   currentSpecimenId: string;
   onClose: () => void;
   onSelect: (specimenId: string) => void;
+  /** Opens a module straight into its guided visual lesson. */
+  onLesson?: (specimenId: string) => void;
 };
 
-export function AtlasExplorer({ open, initialAtlas, currentSpecimenId, onClose, onSelect }: ExplorerProps) {
+export function AtlasExplorer({ open, initialAtlas, currentSpecimenId, onClose, onSelect, onLesson }: ExplorerProps) {
   const [atlasId, setAtlasId] = useState<AtlasId>(initialAtlas);
   const [query, setQuery] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
@@ -137,6 +139,12 @@ export function AtlasExplorer({ open, initialAtlas, currentSpecimenId, onClose, 
                         {s.scientificName && <span className="specimen-card-sci">{s.scientificName}</span>}
                         <StatusBadge status={s.status} />
                       </button>
+                      {onLesson && (
+                        <button className="specimen-card-lesson" onClick={() => onLesson(s.id)} aria-label={`Visual lesson: ${s.commonName}`} title="Visual lesson">
+                          <PlayIcon size={10} />
+                          Lesson
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

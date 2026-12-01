@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { SpecimenEngine, type LoadedInfo } from '../core/specimenEngine/SpecimenEngine';
 import { initialViewerState, structureCounts, viewerReducer, visibleStructureIds } from '../core/viewerState';
 import { specimenFeatures } from '../core/registry';
@@ -8,6 +8,8 @@ import { ENVIRONMENTS } from '../core/environments';
 import { formatMeasurement } from '../core/measurement';
 import { InspectorPanel, SpecimenSystemsPanel, ToolDock, ViewRailUniversal } from './specimenPanels';
 import { useCountUp } from './useCountUp';
+import { buildSpecimenTour, type TourChapter } from '../core/lessons/moduleTour';
+import { ModuleLesson } from './ModuleLesson';
 
 export type PendingFocus = { structureId?: string; systemId?: string } | null;
 
@@ -18,13 +20,16 @@ type Props = {
   onReady: () => void;
   overlayOpen: boolean;
   onEnvironment: (backdrop: string) => void;
+  /** Show this module's guided visual lesson over the model. */
+  lesson?: boolean;
+  onLessonClose?: () => void;
 };
 
 /**
  * Hosts one SpecimenEngine for every GLB / procedural specimen. The engine instance survives
  * specimen switches, so the previous model stays visible until the next is ready.
  */
-export function SpecimenViewer({ specimen, pending, onPendingDone, onReady, overlayOpen, onEnvironment }: Props) {
+export function SpecimenViewer({ specimen, pending, onPendingDone, onReady, overlayOpen, onEnvironment, lesson = false, onLessonClose }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<SpecimenEngine | null>(null);
   const [state, dispatch] = useReducer(viewerReducer, specimen, initialViewerState);
@@ -133,6 +138,77 @@ export function SpecimenViewer({ specimen, pending, onPendingDone, onReady, over
     return () => window.removeEventListener('keydown', onKey);
   }, [overlayOpen, features]);
 
+  // ── Visual lesson: chapters drive the same viewer state the panels use. ──
+  const tour = useMemo(() => buildSpecimenTour(specimen), [specimen]);
+  const [chapter, setChapter] = useState(0);
+  const [motion, setMotion] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const ready = !!info && info.specimenId === specimen.id;
+
+  const applyMotion = useCallback(
+    (v: number) => {
+      if (tour.motion.kind === 'explode') dispatch({ type: 'explode', value: v });
+      else dispatch({ type: 'clip', clip: v > 0.5 ? { axis: 'sagittal', position: -1 + v / 100, inverted: false } : { axis: 'none' } });
+    },
+    [tour],
+  );
+  const applyChapter = useCallback(
+    (ch: TourChapter) => {
+      dispatch({ type: 'select', id: null });
+      dispatch({ type: 'resetVisibility', specimen });
+      if (ch.show.kind === 'systems') dispatch({ type: 'setSystems', ids: ch.show.ids });
+      if (ch.show.kind === 'focus') {
+        dispatch({ type: 'select', id: ch.show.target });
+        dispatch({ type: 'isolate', on: true });
+      } else {
+        const v = ch.view ?? specimen.defaultView ?? 'iso';
+        setView(v);
+        engineRef.current?.setView(v);
+      }
+    },
+    [specimen],
+  );
+  useEffect(() => {
+    setChapter(0);
+    setMotion(0);
+    setPlaying(false);
+  }, [specimen, lesson]);
+  useEffect(() => {
+    if (!lesson || !ready) return;
+    applyChapter(tour.chapters[Math.min(chapter, tour.chapters.length - 1)]);
+  }, [lesson, ready, chapter, tour, applyChapter]);
+  useEffect(() => {
+    if (lesson && ready) applyMotion(motion);
+  }, [lesson, ready, motion, applyMotion]);
+  // Animated modules move while the lesson is open.
+  useEffect(() => {
+    if (!ready || !specimen.animations?.length) return;
+    dispatch({ type: 'animation', clip: lesson ? specimen.animations[0].clip : null });
+  }, [lesson, ready, specimen]);
+  const wasLesson = useRef(false);
+  useEffect(() => {
+    // Closing the lesson hands the module back exactly as it opens.
+    if (wasLesson.current && !lesson) {
+      dispatch({ type: 'select', id: null });
+      dispatch({ type: 'resetVisibility', specimen });
+      dispatch({ type: 'explode', value: 0 });
+      dispatch({ type: 'clip', clip: { axis: 'none', position: 0, inverted: false } });
+      const v = specimen.defaultView ?? 'iso';
+      setView(v);
+      engineRef.current?.setView(v);
+    }
+    wasLesson.current = lesson;
+  }, [lesson, specimen]);
+  const screenPos = useCallback((id: string) => engineRef.current?.structureScreenPosition(id) ?? null, []);
+  const goToChapter = useCallback(
+    (i: number) => {
+      setChapter(i);
+      // The closing chapter is about the motion, so it starts playing.
+      if (i === tour.chapters.length - 1) setPlaying(true);
+    },
+    [tour],
+  );
+
   const counts = useMemo(() => structureCounts(specimen), [specimen]);
   const visible = useMemo(() => visibleStructureIds(specimen, state), [specimen, state]);
   const shownVisible = useCountUp(visible.length, 400);
@@ -151,7 +227,7 @@ export function SpecimenViewer({ specimen, pending, onPendingDone, onReady, over
 
   return (
     <div
-      className={`viewer specimen-viewer ${loading ? '' : 'is-ready'} has-inspector`}
+      className={`viewer specimen-viewer ${loading ? '' : 'is-ready'} has-inspector ${lesson ? 'is-touring' : ''}`}
       style={{ '--atlas': atlas.accent } as CSSProperties}
     >
       <div ref={stageRef} className="stage" />
@@ -218,6 +294,20 @@ export function SpecimenViewer({ specimen, pending, onPendingDone, onReady, over
           <span className="swatch" />
           {hoverName}
         </div>
+      )}
+
+      {lesson && ready && (
+        <ModuleLesson
+          tour={tour}
+          chapter={Math.min(chapter, tour.chapters.length - 1)}
+          onChapter={goToChapter}
+          motion={motion}
+          onMotion={setMotion}
+          playing={playing}
+          onPlaying={setPlaying}
+          screenPos={screenPos}
+          onClose={() => onLessonClose?.()}
+        />
       )}
 
       {(loading || error) && (

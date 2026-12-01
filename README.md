@@ -40,7 +40,22 @@ Counts in the app are computed from the registries, never hard-coded.
   labelled *calibrated* or *uncalibrated*, and animation clips when the model has them.
 - **Science panel**: taxonomy, facts with certainty labels (*Established*, *Estimate*,
   *Reconstruction*), numbered sources, known limitations and model credits.
+- **A visual lesson for every module** ("Visual lesson" in the top bar, the "Lesson" button on any
+  Atlas Explorer card, or `#specimen=<id>&lesson=module`). Modules with a 3D model get a guided tour
+  over the live model: chapter tabs, labels pinned to structures as you orbit, a docked inspector, and
+  a play/scrub transport that takes the model apart (explode) or cuts through it (section plane).
+  Modules without a model get a fact lesson built from their cited facts (classification ladder,
+  geological timeline, size against a person, fact cards); it never draws a stand-in animal.
+- **Visual lesson: Calf raise, cut open** ("Calf raise lesson" in a human module's lesson, or `#lesson=calf-raise`):
+  an animated sagittal section of the lower leg in six chapters (overview, calf muscles, Achilles,
+  ankle, the lever, tissue map). Scrub or play the heel lift; labels ride on the moving anatomy;
+  the inspector reads live values off the drawing (ankle angle, Achilles lever, unit shortening,
+  tendon force for a chosen body mass); the lever chapter draws both arms; the tissue map has a
+  draggable divider and live shares of bone, tendon and cartilage, muscle, fat and skin.
+  The drawing is an original schematic, labelled as such, with sources and certainty labels.
 - **Shareable links**: `#specimen=<id>` opens any specimen directly.
+
+![Visual lesson](docs/lesson.jpg)
 
 ### Keyboard shortcuts
 
@@ -54,6 +69,7 @@ Counts in the app are computed from the registries, never hard-coded.
 | `I` | Isolate the selection |
 | `H` | Hide the selection (specimen engine) |
 | `Esc` | Close, leave isolation, clear selection |
+| `Space`, `←` `→`, `0`–`5` | In a lesson: play or pause, previous or next chapter, jump to chapter |
 
 ## Run locally
 

@@ -22,6 +22,12 @@ export const REFERENCES: Reference[] = [
     url: 'https://openstax.org/details/books/biology-2e',
   },
   {
+    id: 'maganaris-1998',
+    citation:
+      'Maganaris, C. N., Baltzopoulos, V., & Sargeant, A. J. (1998). Changes in Achilles tendon moment arm from rest to maximum isometric plantarflexion: in vivo observations in man. The Journal of Physiology, 510(3), 977–985.',
+    url: 'https://doi.org/10.1111/j.1469-7793.1998.977bj.x',
+  },
+  {
     id: 'alberts-2015',
     citation: 'Alberts, B., et al. (2015). Molecular Biology of the Cell (6th ed.). Garland Science.',
   },
