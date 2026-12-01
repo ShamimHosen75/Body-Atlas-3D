@@ -1,15 +1,15 @@
 # QA report
 
-Date: 30 November 2026. Branch: `claude/project-thread-riw6gg`.
+Date: 1 December 2026. Branch: `claude/project-thread-xmdmx7` (visual lesson). Earlier pass: 30 November 2026, `claude/project-thread-riw6gg`.
 
 ## Automated checks
 
 | Check | Command | Result |
 | --- | --- | --- |
 | Type check | `npx tsc --noEmit` | Pass |
-| Production build | `npm run build` | Pass. Chunks: app 256 kB (81 kB gzip), three.js 562 kB (144 kB gzip), human viewer 20 kB, specimen viewer 109 kB, CSS 41 kB |
-| Unit tests | `npm test` | 24 of 24 pass (3 files) |
-| Smoke tests | `npm run test:e2e` | 4 of 4 pass (headless Chromium, production build) |
+| Production build | `npm run build` | Pass. Chunks: app 263 kB (84 kB gzip), three.js 562 kB (144 kB gzip), human viewer 21 kB, specimen viewer 109 kB, lesson viewer 28 kB (10 kB gzip, no three.js), CSS 56 kB |
+| Unit tests | `npm test` | 32 of 32 pass (4 files) |
+| Smoke tests | `npm run test:e2e` | 5 of 5 pass (headless Chromium, production build) |
 
 Unit tests cover:
 
@@ -26,9 +26,17 @@ Unit tests cover:
   calibrated vs uncalibrated measurement, viewer-state reset on specimen switch,
   hide/restore, `defaultVisible: false`, LRU cache eviction.
 
+Lesson unit tests (`lesson.test.ts`): heel lift and ankle angle invert each other; flat standing
+gives an Achilles lever between 4.5 and 6.5 cm and a multiplier above 2; as the heel rises the angle
+grows, the unit shortens, the shin rises and the forefoot lever shrinks; unit shortening matches
+moment arm × angle; the animation loops between flat and the peak; tissue shares sum to one with
+all five tissues present; known points classify as bone, tendon, muscle, fat or outside; every
+lesson fact and inspector entry cites a known reference; every chapter's copy renders without NaN.
+
 Smoke tests: a licensed specimen loads with a canvas and updates the page title; a `model-pending`
 specimen shows a fact sheet with no canvas; global search finds a structure in another atlas; the
-explorer lists all nine atlases.
+explorer lists all nine atlases; the visual lesson opens from the top bar, plays, switches to the
+tissue map, scrubs to 69 mm and closes with Esc (clearing `#lesson=` from the URL).
 
 ## Manual browser verification
 
@@ -46,6 +54,8 @@ screenshots:
 | Mosquito | Amber hidden by default so the scan is visible; switch on "Amber setting" to show it |
 | T. rex | Fact sheet with certainty badges and sources, no 3D canvas |
 | Mobile (390×844) | Specimen viewer, view rail and tool dock fit; explorer opens as a bottom sheet |
+| Visual lesson (1440×900) | All six chapters checked by screenshot at 35 mm and 69 mm: camera framing per chapter, labels and leaders on the moving anatomy, inspector docked right with a leader to its structure, lever arms and tags, tissue-map split and shares. Fixed during QA: inspector covering the ankle and the ball of the foot (now docked), labels clipped at narrow widths (now clamped), a notch where the soleus met the tendon |
+| Visual lesson (390×844) | Header, chapter tabs (scrolling), transport and labels fit; the inspector opens on tap so it does not cover the model |
 | Explorer drawer | Nine categories with counts, availability badges, previews for unavailable species, thumbnails for the 16 renderable specimens |
 
 ## Performance notes
@@ -62,7 +72,8 @@ screenshots:
 
 - No dinosaur, avian, reptile, amphibian or botanical 3D model yet (no licence-verifiable source
   was reachable). These atlases show fact sheets or "Coming soon" entries.
-- Comparison mode and learning mode are not implemented.
+- Comparison mode is not implemented. Learning mode has one lesson (calf raise); the lesson
+  drawing is a 2D schematic, not one of the licensed 3D models.
 - Mobile layout was checked in an emulated 390×844 viewport (fox viewer with tool dock, explorer
   bottom sheet). QA on real phones and tablets is still to do.
 - The `atlas.json` preload in `index.html` is fetched even when a link opens a non-human

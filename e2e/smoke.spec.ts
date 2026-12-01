@@ -36,4 +36,21 @@ test.describe('BodyAtlas 3D smoke', () => {
       await expect(page.locator('.explorer').getByText(new RegExp(name)).first()).toBeVisible();
     }
   });
+
+  test('visual lesson plays, changes chapter and closes', async ({ page }) => {
+    await page.goto('/#specimen=animal-cell');
+    await page.locator('.lesson-trigger').click();
+    await expect(page.getByRole('heading', { name: 'Calf raise, cut open' })).toBeVisible();
+    await expect(page).toHaveURL(/lesson=calf-raise/);
+    const heel = page.locator('.lesson-heel b');
+    await expect(heel).not.toHaveText('0 mm', { timeout: 10_000 });
+    await page.getByRole('button', { name: /Tissue map/ }).click();
+    await expect(page.getByRole('heading', { name: 'Split by tissue' })).toBeVisible();
+    await expect(page.locator('.lesson-shares li')).toHaveCount(5);
+    await page.locator('.lesson-scrub input').fill('69');
+    await expect(heel).toHaveText('69 mm');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.lesson')).toHaveCount(0);
+    await expect(page).not.toHaveURL(/lesson=/);
+  });
 });

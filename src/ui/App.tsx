@@ -15,6 +15,7 @@ import {
 import type { GlobalResult } from "../core/search";
 import { ENVIRONMENT_BY_ID } from "../core/environments";
 import type { SearchEntry } from "../data/atlas";
+import { LESSONS, LESSON_BY_ID } from "../data/lessons";
 import { AboutDialog } from "./components";
 import type { PendingFocus } from "./SpecimenViewer";
 import {
@@ -23,11 +24,14 @@ import {
   GlobalSearch,
   UnavailableView,
 } from "./explorer";
-import { InfoIcon, SearchIcon } from "./icons";
+import { InfoIcon, PlayIcon, SearchIcon } from "./icons";
 
 // Each engine is its own chunk, so a visitor only downloads the renderer the chosen specimen needs.
 const HumanViewer = lazy(() =>
   import("./HumanViewer").then((m) => ({ default: m.HumanViewer })),
+);
+const LessonViewer = lazy(() =>
+  import("./LessonViewer").then((m) => ({ default: m.LessonViewer })),
 );
 const SpecimenViewer = lazy(() =>
   import("./SpecimenViewer").then((m) => ({ default: m.SpecimenViewer })),
@@ -40,6 +44,11 @@ function specimenFromHash(): string {
   return id && SPECIMEN_BY_ID[id] ? id : DEFAULT_SPECIMEN_ID;
 }
 
+function lessonFromHash(): string | null {
+  const id = new URLSearchParams(location.hash.slice(1)).get("lesson");
+  return id && LESSON_BY_ID[id] ? id : null;
+}
+
 /**
  * Application shell: atlas navigation, universal search and dialogs. It picks the engine for the
  * selected specimen — the BodyParts3D human engine, the universal specimen engine, or a fact
@@ -47,6 +56,7 @@ function specimenFromHash(): string {
  */
 export function App() {
   const [specimenId, setSpecimenId] = useState(specimenFromHash);
+  const [lessonId, setLessonId] = useState(lessonFromHash);
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -74,24 +84,33 @@ export function App() {
     : specimen.model!.format === "bodyparts3d"
       ? "human"
       : "specimen";
-  const overlayOpen = explorerOpen || searchOpen || aboutOpen;
+  const overlayOpen = explorerOpen || searchOpen || aboutOpen || !!lessonId;
+  const closeLesson = useCallback(() => setLessonId(null), []);
 
   useEffect(() => {
-    const onHash = () => setSpecimenId(specimenFromHash());
+    const onHash = () => {
+      setSpecimenId(specimenFromHash());
+      setLessonId(lessonFromHash());
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
-    const next =
-      specimenId === DEFAULT_SPECIMEN_ID ? "" : `#specimen=${specimenId}`;
+    const params = new URLSearchParams();
+    if (specimenId !== DEFAULT_SPECIMEN_ID) params.set("specimen", specimenId);
+    if (lessonId) params.set("lesson", lessonId);
+    const query = params.toString();
+    const next = query ? `#${query}` : "";
     if (location.hash !== next)
       history.replaceState(
         null,
         "",
         next || location.pathname + location.search,
       );
-    document.title = `${specimen.commonName} · BodyAtlas 3D`;
-  }, [specimenId, specimen]);
+    document.title = lessonId
+      ? `${LESSON_BY_ID[lessonId].title} · BodyAtlas 3D`
+      : `${specimen.commonName} · BodyAtlas 3D`;
+  }, [specimenId, specimen, lessonId]);
   useEffect(() => {
     if (engine === "none") setBooted(true);
     if (engine === "human") setBackdrop("holo");
@@ -123,6 +142,8 @@ export function App() {
   // Global shortcuts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The lesson owns the keyboard while it is open.
+      if (lessonId) return;
       const typing =
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -150,7 +171,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [searchOpen, explorerOpen, aboutOpen, overlayOpen, atlas.id]);
+  }, [searchOpen, explorerOpen, aboutOpen, overlayOpen, atlas.id, lessonId]);
 
   const meta =
     engine === "human"
@@ -260,6 +281,16 @@ export function App() {
           style={{ "--d": "120ms" } as CSSProperties}
         >
           <button
+            className="lesson-trigger glass"
+            onClick={() => setLessonId(LESSONS[0].id)}
+            title={`Visual lesson: ${LESSONS[0].title}`}
+          >
+            <span className="lesson-trigger-icon">
+              <PlayIcon size={12} />
+            </span>
+            <span>Visual lesson</span>
+          </button>
+          <button
             className="search-trigger glass"
             onClick={() => setSearchOpen(true)}
           >
@@ -294,6 +325,11 @@ export function App() {
         onPick={pickResult}
       />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      {lessonId && (
+        <Suspense fallback={null}>
+          <LessonViewer lessonId={lessonId} onClose={closeLesson} />
+        </Suspense>
+      )}
     </div>
   );
 }
