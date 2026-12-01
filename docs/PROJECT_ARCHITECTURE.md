@@ -65,6 +65,7 @@ src/
     environments.ts     lighting and backdrop presets
     modelLoader/        fetchModel (progress, abort, HTML-fallback detection), ByteLruCache
     procedural/         DNA and cell generators
+    lessons/moduleTour.ts builds a guided tour (3D modules) or a fact lesson (no model) from registry data
     lessons/calfRaise.ts sagittal calf-raise model: kinematics, shapes, lever, tissue sampling
     specimenEngine/     SpecimenEngine (three.js)
   data/

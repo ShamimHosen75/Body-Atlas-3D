@@ -40,7 +40,13 @@ Counts in the app are computed from the registries, never hard-coded.
   labelled *calibrated* or *uncalibrated*, and animation clips when the model has them.
 - **Science panel**: taxonomy, facts with certainty labels (*Established*, *Estimate*,
   *Reconstruction*), numbered sources, known limitations and model credits.
-- **Visual lesson: Calf raise, cut open** ("Visual lesson" in the top bar, or `#lesson=calf-raise`):
+- **A visual lesson for every module** ("Visual lesson" in the top bar, the "Lesson" button on any
+  Atlas Explorer card, or `#specimen=<id>&lesson=module`). Modules with a 3D model get a guided tour
+  over the live model: chapter tabs, labels pinned to structures as you orbit, a docked inspector, and
+  a play/scrub transport that takes the model apart (explode) or cuts through it (section plane).
+  Modules without a model get a fact lesson built from their cited facts (classification ladder,
+  geological timeline, size against a person, fact cards); it never draws a stand-in animal.
+- **Visual lesson: Calf raise, cut open** ("Calf raise lesson" in a human module's lesson, or `#lesson=calf-raise`):
   an animated sagittal section of the lower leg in six chapters (overview, calf muscles, Achilles,
   ankle, the lever, tissue map). Scrub or play the heel lift; labels ride on the moving anatomy;
   the inspector reads live values off the drawing (ankle angle, Achilles lever, unit shortening,

@@ -33,6 +33,9 @@ const HumanViewer = lazy(() =>
 const LessonViewer = lazy(() =>
   import("./LessonViewer").then((m) => ({ default: m.LessonViewer })),
 );
+const FactLesson = lazy(() =>
+  import("./FactLesson").then((m) => ({ default: m.FactLesson })),
+);
 const SpecimenViewer = lazy(() =>
   import("./SpecimenViewer").then((m) => ({ default: m.SpecimenViewer })),
 );
@@ -44,9 +47,12 @@ function specimenFromHash(): string {
   return id && SPECIMEN_BY_ID[id] ? id : DEFAULT_SPECIMEN_ID;
 }
 
+/** `#lesson=module` opens the guided lesson of the module on screen. */
+const MODULE_LESSON = "module";
+
 function lessonFromHash(): string | null {
   const id = new URLSearchParams(location.hash.slice(1)).get("lesson");
-  return id && LESSON_BY_ID[id] ? id : null;
+  return id && (id === MODULE_LESSON || LESSON_BY_ID[id]) ? id : null;
 }
 
 /**
@@ -84,6 +90,8 @@ export function App() {
     : specimen.model!.format === "bodyparts3d"
       ? "human"
       : "specimen";
+  const moduleLesson = lessonId === MODULE_LESSON && engine !== "none";
+  const factLesson = lessonId === MODULE_LESSON && engine === "none";
   const overlayOpen = explorerOpen || searchOpen || aboutOpen || !!lessonId;
   const closeLesson = useCallback(() => setLessonId(null), []);
 
@@ -107,7 +115,7 @@ export function App() {
         "",
         next || location.pathname + location.search,
       );
-    document.title = lessonId
+    document.title = lessonId && LESSON_BY_ID[lessonId]
       ? `${LESSON_BY_ID[lessonId].title} · BodyAtlas 3D`
       : `${specimen.commonName} · BodyAtlas 3D`;
   }, [specimenId, specimen, lessonId]);
@@ -197,7 +205,7 @@ export function App() {
 
   return (
     <div
-      className={`app ${booted ? "is-ready" : ""}`}
+      className={`app ${booted ? "is-ready" : ""} ${moduleLesson ? "is-touring" : ""}`}
       data-backdrop={
         engine === "specimen"
           ? backdrop
@@ -222,6 +230,9 @@ export function App() {
             onPendingDone={clearPendingHuman}
             onStats={onHumanStats}
             overlayOpen={overlayOpen}
+            lesson={moduleLesson}
+            onLessonClose={closeLesson}
+            onOpenFeatured={() => setLessonId(LESSONS[0].id)}
           />
         )}
         {engine === "specimen" && (
@@ -233,6 +244,8 @@ export function App() {
             onReady={markBooted}
             overlayOpen={overlayOpen}
             onEnvironment={setBackdrop}
+            lesson={moduleLesson}
+            onLessonClose={closeLesson}
           />
         )}
       </Suspense>
@@ -282,8 +295,8 @@ export function App() {
         >
           <button
             className="lesson-trigger glass"
-            onClick={() => setLessonId(LESSONS[0].id)}
-            title={`Visual lesson: ${LESSONS[0].title}`}
+            onClick={() => setLessonId(MODULE_LESSON)}
+            title={`Visual lesson: ${specimen.commonName}`}
           >
             <span className="lesson-trigger-icon">
               <PlayIcon size={12} />
@@ -318,6 +331,10 @@ export function App() {
         currentSpecimenId={specimenId}
         onClose={() => setExplorerOpen(false)}
         onSelect={selectSpecimen}
+        onLesson={(id) => {
+          selectSpecimen(id);
+          setLessonId(MODULE_LESSON);
+        }}
       />
       <GlobalSearch
         open={searchOpen}
@@ -325,7 +342,12 @@ export function App() {
         onPick={pickResult}
       />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
-      {lessonId && (
+      {factLesson && (
+        <Suspense fallback={null}>
+          <FactLesson specimen={specimen} onClose={closeLesson} />
+        </Suspense>
+      )}
+      {lessonId && LESSON_BY_ID[lessonId] && (
         <Suspense fallback={null}>
           <LessonViewer lessonId={lessonId} onClose={closeLesson} />
         </Suspense>

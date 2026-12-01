@@ -36,7 +36,14 @@ lesson fact and inspector entry cites a known reference; every chapter's copy re
 Smoke tests: a licensed specimen loads with a canvas and updates the page title; a `model-pending`
 specimen shows a fact sheet with no canvas; global search finds a structure in another atlas; the
 explorer lists all nine atlases; the visual lesson opens from the top bar, plays, switches to the
-tissue map, scrubs to 69 mm and closes with Esc (clearing `#lesson=` from the URL).
+tissue map, scrubs to 69 mm and closes with Esc (clearing `#lesson=` from the URL); a module
+lesson opens from the top bar over the live animal cell, changes chapter, scrubs to 60% and closes
+back to the untouched viewer; T. rex opens a fact lesson with no canvas; every explorer card has a
+Lesson button and it opens that module's lesson.
+
+Module lesson unit tests (`moduleTour.test.ts`): every specimen in all nine atlases builds a lesson
+with unique chapters; 3D tours only label structures the model has; every cited id exists; fact
+lessons end on the model-status chapter; time-range and size parsing; the motion cycle.
 
 ## Manual browser verification
 
@@ -56,6 +63,7 @@ screenshots:
 | Mobile (390×844) | Specimen viewer, view rail and tool dock fit; explorer opens as a bottom sheet |
 | Visual lesson (1440×900) | All six chapters checked by screenshot at 35 mm and 69 mm: camera framing per chapter, labels and leaders on the moving anatomy, inspector docked right with a leader to its structure, lever arms and tags, tissue-map split and shares. Fixed during QA: inspector covering the ankle and the ball of the foot (now docked), labels clipped at narrow widths (now clamped), a notch where the soleus met the tendon |
 | Visual lesson (390×844) | Header, chapter tabs (scrolling), transport and labels fit; the inspector opens on tap so it does not cover the model |
+| Module lessons (1440×900, 390×844) | Human male, human heart, animal cell, red fox (3D tours), T. rex (fact lesson), lion (coming soon), explorer Lesson buttons. Home page compared with the previous screenshot: unchanged apart from the existing Visual lesson button. Fixed during QA: scrubber track unstyled, overlapping labels on close structures, a left label clipped on phones |
 | Explorer drawer | Nine categories with counts, availability badges, previews for unavailable species, thumbnails for the 16 renderable specimens |
 
 ## Performance notes
@@ -72,7 +80,8 @@ screenshots:
 
 - No dinosaur, avian, reptile, amphibian or botanical 3D model yet (no licence-verifiable source
   was reachable). These atlases show fact sheets or "Coming soon" entries.
-- Comparison mode is not implemented. Learning mode has one lesson (calf raise); the lesson
+- Comparison mode is not implemented. Every module has a lesson. 62 coming-soon entries have no facts yet,
+  so their lessons show name, classification and status only. The calf-raise
   drawing is a 2D schematic, not one of the licensed 3D models.
 - Mobile layout was checked in an emulated 390×844 viewport (fox viewer with tool dock, explorer
   bottom sheet). QA on real phones and tablets is still to do.
